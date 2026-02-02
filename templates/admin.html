@@ -4,11 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EchoSign Admin</title>
+    <title>Admin - {% if page == 'dashboard' %}Dashboard{% elif page == 'library' %}Video Library{% elif page ==
+        'upload' %}Upload Video{% elif page == 'activity' %}Activity Log{% elif page == 'settings' %}Settings{% else
+        %}EchoSign{% endif %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
+    <link rel="icon" type="image/jpg" href="/static/logo.jpg?v=2">
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -149,9 +152,8 @@
         <div
             class="w-full max-w-md glass border border-slate-200/50 dark:border-slate-700/50 rounded-3xl p-10 shadow-2xl animate-fade-in">
             <div class="text-center mb-10">
-                <div
-                    class="w-20 h-20 mx-auto mb-6 rounded-3xl gradient-header flex items-center justify-center shadow-2xl shadow-cyan-500/30">
-                    <i data-lucide="hand" class="w-10 h-10 text-white"></i>
+                <div class="w-24 h-24 mx-auto mb-6 rounded-3xl overflow-hidden shadow-2xl shadow-cyan-500/30">
+                    <img src="/static/logo.jpg?v=2" alt="Logo" class="w-full h-full object-cover">
                 </div>
                 <h1 class="text-4xl font-extrabold tracking-tight">Echo<span
                         class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500">Sign</span>
@@ -192,9 +194,8 @@
             class="w-72 bg-white dark:bg-dark-surface border-r border-slate-200 dark:border-slate-800 flex flex-col fixed h-full z-40 transition-all duration-300">
             <div class="p-6 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-3">
-                    <div
-                        class="w-12 h-12 rounded-2xl gradient-header flex items-center justify-center shadow-lg shadow-cyan-500/20 flex-shrink-0">
-                        <i data-lucide="hand" class="w-6 h-6 text-white"></i>
+                    <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-lg shadow-cyan-500/20 flex-shrink-0">
+                        <img src="/static/logo.jpg?v=2" alt="Logo" class="w-full h-full object-cover">
                     </div>
                     <div class="sidebar-text">
                         <h1 class="font-extrabold text-xl leading-tight">EchoSign</h1>
@@ -208,36 +209,31 @@
                 </div>
             </div>
             <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
-                <button onclick="nav('dashboard')" data-page="dashboard"
-                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all"
-                    aria-label="Dashboard">
-                    <i data-lucide="layout-grid" class="w-5 h-5 flex-shrink-0"></i><span
-                        class="sidebar-text">Dashboard</span>
-                </button>
-                <button onclick="nav('library')" data-page="library"
-                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
-                    aria-label="Video Library">
-                    <i data-lucide="library" class="w-5 h-5 flex-shrink-0"></i><span class="sidebar-text">Video
-                        Library</span>
-                </button>
-                <button onclick="nav('upload')" data-page="upload"
-                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
-                    aria-label="Upload Video">
-                    <i data-lucide="upload-cloud" class="w-5 h-5 flex-shrink-0"></i><span class="sidebar-text">Upload
-                        Video</span>
-                </button>
-                <button onclick="nav('activity')" data-page="activity"
-                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
-                    aria-label="Activity Log">
-                    <i data-lucide="activity" class="w-5 h-5 flex-shrink-0"></i><span class="sidebar-text">Activity
-                        Log</span>
-                </button>
-                <button onclick="nav('settings')" data-page="settings"
-                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
-                    aria-label="Settings">
-                    <i data-lucide="settings" class="w-5 h-5 flex-shrink-0"></i><span
-                        class="sidebar-text">Settings</span>
-                </button>
+                <a href="/admin/dashboard" data-page="dashboard"
+                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'dashboard' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                    <i data-lucide="layout-grid" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="sidebar-text">Dashboard</span>
+                </a>
+                <a href="/admin/library" data-page="library"
+                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'library' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                    <i data-lucide="library" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="sidebar-text">Video Library</span>
+                </a>
+                <a href="/admin/upload" data-page="upload"
+                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'upload' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                    <i data-lucide="upload-cloud" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="sidebar-text">Upload Video</span>
+                </a>
+                <a href="/admin/activity" data-page="activity"
+                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'activity' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                    <i data-lucide="activity" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="sidebar-text">Activity Log</span>
+                </a>
+                <a href="/admin/settings" data-page="settings"
+                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'settings' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                    <i data-lucide="settings" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="sidebar-text">Settings</span>
+                </a>
             </nav>
             <div class="p-4 border-t border-slate-200 dark:border-slate-800">
                 <a href="/logout"
@@ -251,7 +247,7 @@
         <!-- MAIN CONTENT -->
         <main id="main-content" class="flex-1 ml-72 transition-all duration-300">
             <!-- DASHBOARD VIEW -->
-            <div id="view-dashboard" class="view p-8 animate-fade-in">
+            <div id="view-dashboard" class="view {% if page != 'dashboard' %}hidden{% endif %} p-8 animate-fade-in">
                 <!-- Header with gradient -->
                 <div class="relative rounded-3xl overflow-hidden mb-8 p-8 gradient-header">
                     <div class="absolute inset-0 bg-black/20"></div>
@@ -259,8 +255,8 @@
                         <h2 class="text-3xl font-extrabold text-white mb-2">Welcome Back! 👋</h2>
                         <p class="text-white/80">Manage your PSL video dataset and monitor system health.</p>
                     </div>
-                    <div class="absolute right-8 bottom-0 opacity-20">
-                        <i data-lucide="hand" class="w-32 h-32 text-white"></i>
+                    <div class="absolute right-8 bottom-0 opacity-20 w-32 h-32 rounded-3xl overflow-hidden">
+                        <img src="/static/logo.jpg?v=2" alt="Logo" class="w-full h-full object-cover">
                     </div>
                 </div>
 
@@ -383,7 +379,7 @@
             </div>
 
             <!-- LIBRARY VIEW -->
-            <div id="view-library" class="view hidden p-8 animate-fade-in">
+            <div id="view-library" class="view {% if page != 'library' %}hidden{% endif %} p-8 animate-fade-in">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
                     <div>
                         <h2 class="text-3xl font-extrabold">Video Library</h2>
@@ -448,7 +444,7 @@
             </div>
 
             <!-- UPLOAD VIEW -->
-            <div id="view-upload" class="view hidden p-8 animate-fade-in">
+            <div id="view-upload" class="view {% if page != 'upload' %}hidden{% endif %} p-8 animate-fade-in">
                 <div class="max-w-2xl mx-auto">
                     <div class="text-center mb-10">
                         <div
@@ -495,7 +491,7 @@
             </div>
 
             <!-- ACTIVITY LOG VIEW -->
-            <div id="view-activity" class="view hidden p-8 animate-fade-in">
+            <div id="view-activity" class="view {% if page != 'activity' %}hidden{% endif %} p-8 animate-fade-in">
                 <div class="mb-8">
                     <h2 class="text-3xl font-extrabold">Activity Log</h2>
                     <p class="text-slate-500 dark:text-slate-400 mt-1">Recent system activities and changes</p>
@@ -511,7 +507,7 @@
             </div>
 
             <!-- SETTINGS VIEW -->
-            <div id="view-settings" class="view hidden p-8 animate-fade-in">
+            <div id="view-settings" class="view {% if page != 'settings' %}hidden{% endif %} p-8 animate-fade-in">
                 <div class="mb-8">
                     <h2 class="text-3xl font-extrabold">Settings</h2>
                     <p class="text-slate-500 dark:text-slate-400 mt-1">System configuration and environment</p>
@@ -584,15 +580,23 @@
     {% endif %}
 
     <script>
+        // ========== DATA INITIALIZATION ==========
+        let allVideos = {{ approved_videos| tojson | safe if approved_videos else '[]' }};
+        let currentVideos = [...allVideos];
+        let displayedCount = 0;
+        let isBatchLoading = false;
+        const VIDEOS_PER_BATCH = 20;
+
+        // ========== INITIALIZATION ==========
         lucide.createIcons();
+        if (localStorage.theme === 'light') document.documentElement.classList.remove('dark');
+        else document.documentElement.classList.add('dark');
 
         // Theme
         function toggleTheme() {
             document.documentElement.classList.toggle('dark');
             localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
         }
-        if (localStorage.theme === 'light') document.documentElement.classList.remove('dark');
-        else document.documentElement.classList.add('dark');
 
         // Sidebar
         function toggleSidebar() {
@@ -602,81 +606,69 @@
         // Navigation
         function nav(pageId) {
             document.querySelectorAll('.view').forEach(el => el.classList.add('hidden'));
-            document.getElementById('view-' + pageId)?.classList.remove('hidden');
-            document.querySelectorAll('.nav-item').forEach(el => {
-                el.classList.remove('bg-cyan-500/10', 'text-cyan-500');
-                el.classList.add('text-slate-500', 'dark:text-slate-400');
-            });
-            const btn = document.querySelector(`[data-page="${pageId}"]`);
-            if (btn) {
-                btn.classList.add('bg-cyan-500/10', 'text-cyan-500');
-                btn.classList.remove('text-slate-500', 'dark:text-slate-400');
-            }
+            const targetView = document.getElementById('view-' + pageId);
+            if (targetView) targetView.classList.remove('hidden');
+
             // Load videos when navigating to library
-            if (pageId === 'library' && allVideos.length === 0) {
+            if (pageId === 'library') {
                 initVideoLibrary();
             }
         }
-        nav('dashboard');
 
-        // ========== VIDEO PAGINATION ==========
-        const VIDEOS_PER_PAGE = 15;
-        let allVideos = [];
-        let displayedCount = 0;
-
-        // Video data from backend (passed via Jinja)
-        const videoData = [
-            {% for video in approved_videos %}
-        { word: "{{ video.word }}", url: "{{ video.url }}", key: "{{ video.key }}" },
-        {% endfor %}
-        ];
-
+        // ========== VIDEO LIBRARY (INFINITE SCROLL) ==========
         function initVideoLibrary() {
-            allVideos = [...videoData];
-            displayedCount = 0;
-            document.getElementById('videoGrid').innerHTML = '';
-            loadMoreVideos();
+            // Already initialized? Just re-render if needed or keep existing
+            const grid = document.getElementById('videoGrid');
+            if (grid.children.length === 0) {
+                renderInitialBatch();
+                setupInfiniteScroll();
+            }
         }
 
-        function loadMoreVideos() {
+        function renderInitialBatch() {
             const grid = document.getElementById('videoGrid');
+            grid.innerHTML = '';
+            displayedCount = 0;
+            loadNextBatch();
+        }
+
+        function loadNextBatch() {
+            if (isBatchLoading || displayedCount >= currentVideos.length) return;
+
+            isBatchLoading = true;
+            const grid = document.getElementById('videoGrid');
+            const batch = currentVideos.slice(displayedCount, displayedCount + VIDEOS_PER_BATCH);
+
+            let html = '';
+            batch.forEach(video => html += createVideoCard(video));
+            grid.insertAdjacentHTML('beforeend', html);
+
+            displayedCount += batch.length;
+            isBatchLoading = false;
+
+            const info = document.getElementById('videoCountInfo');
+            if (info) info.textContent = `Showing ${displayedCount} of ${currentVideos.length} videos`;
+
             const btn = document.getElementById('loadMoreBtn');
-            const spinner = document.getElementById('loadMoreSpinner');
-            const text = document.getElementById('loadMoreText');
+            if (btn) btn.style.display = (displayedCount >= currentVideos.length) ? 'none' : 'block';
 
-            // Show loading
-            spinner.classList.remove('hidden');
-            text.textContent = 'Loading...';
+            if (window.lucide) lucide.createIcons({ root: grid });
+        }
 
-            setTimeout(() => {
-                const nextBatch = allVideos.slice(displayedCount, displayedCount + VIDEOS_PER_PAGE);
+        function setupInfiniteScroll() {
+            window.removeEventListener('scroll', handleScroll);
+            window.addEventListener('scroll', handleScroll);
+        }
 
-                nextBatch.forEach(video => {
-                    grid.innerHTML += createVideoCard(video);
-                });
-
-                displayedCount += nextBatch.length;
-
-                // Update count info
-                document.getElementById('videoCountInfo').textContent =
-                    `Showing ${displayedCount} of ${allVideos.length} videos`;
-
-                // Hide button if all loaded
-                if (displayedCount >= allVideos.length) {
-                    btn.style.display = 'none';
-                } else {
-                    spinner.classList.add('hidden');
-                    text.textContent = `Load More (${allVideos.length - displayedCount} remaining)`;
-                }
-
-                // Reinitialize lucide icons for new elements
-                lucide.createIcons();
-            }, 300);
+        function handleScroll() {
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 800) {
+                loadNextBatch();
+            }
         }
 
         function createVideoCard(video) {
             return `
-                <div class="video-card group glass-strong border border-slate-200/50 dark:border-slate-700/50 rounded-2xl overflow-hidden video-thumb" data-word="${video.word}">
+                <div class="video-card group glass-strong border border-slate-200/50 dark:border-slate-700/50 rounded-2xl overflow-hidden video-thumb">
                     <div class="aspect-video bg-black relative">
                         <div class="w-full h-full bg-slate-800 flex items-center justify-center">
                             <i data-lucide="video" class="w-8 h-8 text-slate-600"></i>
@@ -703,28 +695,29 @@
             `;
         }
 
-        // Search with pagination
+        // Fast Client-Side Search
+        let searchTimeout;
         function filterVideos() {
-            const term = document.getElementById('searchInput').value.toLowerCase();
-            if (term === '') {
-                // Reset to paginated view
-                displayedCount = 0;
-                document.getElementById('videoGrid').innerHTML = '';
-                document.getElementById('loadMoreBtn').style.display = 'block';
-                loadMoreVideos();
-                return;
-            }
-            // Filter all videos and show results
-            const filtered = allVideos.filter(v => v.word.toLowerCase().includes(term));
-            const grid = document.getElementById('videoGrid');
-            grid.innerHTML = '';
-            filtered.forEach(video => grid.innerHTML += createVideoCard(video));
-            document.getElementById('loadMoreBtn').style.display = 'none';
-            document.getElementById('videoCountInfo').textContent = `Found ${filtered.length} videos`;
-            lucide.createIcons();
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const searchInput = document.getElementById('searchInput');
+                const term = searchInput ? searchInput.value.toLowerCase().trim() : '';
+
+                if (term === '') {
+                    currentVideos = [...allVideos];
+                } else {
+                    currentVideos = allVideos.filter(v => v.word.toLowerCase().includes(term));
+                }
+
+                renderInitialBatch();
+            }, 300);
         }
 
-        // ========== EDIT MODAL ==========
+        function loadMoreVideos() {
+            loadNextBatch();
+        }
+
+        // ========== MODALS ==========
         function openEditModal(key, name) {
             document.getElementById('editKey').value = key;
             document.getElementById('editName').value = name;
@@ -733,18 +726,13 @@
             modal.classList.add('flex');
             document.getElementById('editName').focus();
         }
-
         function closeEditModalBtn() {
             const modal = document.getElementById('editModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
+        function closeEditModal(e) { if (e.target.id === 'editModal') closeEditModalBtn(); }
 
-        function closeEditModal(e) {
-            if (e.target.id === 'editModal') closeEditModalBtn();
-        }
-
-        // ========== VIDEO PREVIEW MODAL ==========
         function previewVideo(url) {
             const modal = document.getElementById('videoModal');
             const video = document.getElementById('modalVideo');
@@ -781,9 +769,16 @@
             fileInput.onchange = () => { if (fileInput.files[0]) showFileInfo(fileInput.files[0]); };
         }
         function showFileInfo(file) {
-            document.getElementById('fileInfo').classList.remove('hidden');
-            document.getElementById('fileName').textContent = file.name;
+            const info = document.getElementById('fileInfo');
+            const name = document.getElementById('fileName');
+            if (info && name) {
+                info.classList.remove('hidden');
+                name.textContent = file.name;
+            }
         }
+
+        // Start App based on server-side 'page' variable
+        nav('{{ page }}');
 
         // Toast auto-hide
         setTimeout(() => { const t = document.getElementById('toast'); if (t) t.style.display = 'none'; }, 5000);

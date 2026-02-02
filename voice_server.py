@@ -113,7 +113,7 @@ app = FastAPI()
 os.makedirs("static", exist_ok=True)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=["templates", "."])
 os.makedirs("templates", exist_ok=True)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
@@ -152,7 +152,15 @@ def login_page(request: Request):
 async def login(username: str = Form(...), password: str = Form(...)):
     if username == "admin" and password == "admin":
         response = RedirectResponse(url="/admin", status_code=303)
-        response.set_cookie(key="admin_session", value="active")
+        # Use more robust cookie settings for Hugging Face/Proxies
+        response.set_cookie(
+            key="admin_session", 
+            value="active", 
+            httponly=True, 
+            samesite="none", 
+            secure=True,
+            max_age=3600*24 # 24 hours
+        )
         return response
     else:
         return RedirectResponse(url="/login?error=Invalid Credentials", status_code=303)
@@ -160,11 +168,34 @@ async def login(username: str = Form(...), password: str = Form(...)):
 @app.get("/logout")
 def logout():
     response = RedirectResponse(url="/login", status_code=303)
-    response.delete_cookie("admin_session")
+    response.delete_cookie("admin_session", samesite="none", secure=True)
     return response
 
-@app.get("/admin", response_class=HTMLResponse)
-async def admin_panel(request: Request):
+@app.get("/admin")
+async def admin_main(request: Request):
+    return RedirectResponse(url="/admin/dashboard")
+
+@app.get("/admin/dashboard", response_class=HTMLResponse)
+async def admin_dashboard(request: Request):
+    return await render_admin(request, "dashboard")
+
+@app.get("/admin/library", response_class=HTMLResponse)
+async def admin_library(request: Request):
+    return await render_admin(request, "library")
+
+@app.get("/admin/upload", response_class=HTMLResponse)
+async def admin_upload(request: Request):
+    return await render_admin(request, "upload")
+
+@app.get("/admin/activity", response_class=HTMLResponse)
+async def admin_activity(request: Request):
+    return await render_admin(request, "activity")
+
+@app.get("/admin/settings", response_class=HTMLResponse)
+async def admin_settings(request: Request):
+    return await render_admin(request, "settings")
+
+async def render_admin(request: Request, page: str):
     if not check_auth(request):
         return RedirectResponse("/login")
 
@@ -172,12 +203,11 @@ async def admin_panel(request: Request):
     success = request.query_params.get("success")
     
     approved_list = sorted(list(video_index.values()), key=lambda x: x['word'])
-    
     engine_status = "ACTIVE (Google Cloud)" if speech_recognizer else "INACTIVE"
     
     return templates.TemplateResponse("admin.html", {
         "request": request,
-        "page": "dashboard",
+        "page": page,
         "stats": {
             "approved": len(video_index),
             "pending": len(pending_index),
@@ -189,6 +219,7 @@ async def admin_panel(request: Request):
         "error": error,
         "success": success
     })
+
 
 # --- ACTIONS ---
 
@@ -207,9 +238,9 @@ async def admin_action(request: Request, key: str = Form(...), action: str = For
             s3_client.delete_object(Bucket=BUCKET_NAME, Key=key)
             
         index_s3_files()
-        return RedirectResponse(url="/admin", status_code=303)
+        return RedirectResponse(url="/admin/dashboard?success=Action successful", status_code=303)
     except Exception as e:
-        return RedirectResponse(url=f"/admin?error={str(e)}", status_code=303)
+        return RedirectResponse(url=f"/admin/dashboard?error={str(e)}", status_code=303)
 
 @app.post("/admin/delete")
 async def admin_delete(request: Request, key: str = Form(...)):
@@ -219,9 +250,9 @@ async def admin_delete(request: Request, key: str = Form(...)):
     try:
         s3_client.delete_object(Bucket=BUCKET_NAME, Key=key)
         index_s3_files()
-        return RedirectResponse(url="/admin?success=Deleted", status_code=303)
+        return RedirectResponse(url="/admin/library?success=Video deleted successfully", status_code=303)
     except Exception as e:
-        return RedirectResponse(url=f"/admin?error={str(e)}", status_code=303)
+        return RedirectResponse(url=f"/admin/library?error={str(e)}", status_code=303)
 
 @app.post("/admin/edit")
 async def admin_edit(request: Request, old_key: str = Form(...), new_name: str = Form(...)):
@@ -250,9 +281,9 @@ async def admin_edit(request: Request, old_key: str = Form(...), new_name: str =
         s3_client.delete_object(Bucket=BUCKET_NAME, Key=old_key)
         
         index_s3_files()
-        return RedirectResponse(url="/admin?success=Renamed", status_code=303)
+        return RedirectResponse(url="/admin/library?success=Video renamed successfully", status_code=303)
     except Exception as e:
-        return RedirectResponse(url=f"/admin?error={str(e)}", status_code=303)
+        return RedirectResponse(url=f"/admin/library?error={str(e)}", status_code=303)
 
 @app.post("/admin/upload")
 async def admin_upload(request: Request, file: UploadFile = File(...), name: str = Form(...)):
@@ -274,9 +305,9 @@ async def admin_upload(request: Request, file: UploadFile = File(...), name: str
         s3_client.upload_file(temp_path, BUCKET_NAME, filename, ExtraArgs={'ContentType': 'video/mp4'})
         os.unlink(temp_path)
         index_s3_files()
-        return RedirectResponse(url="/admin?success=Uploaded", status_code=303)
+        return RedirectResponse(url="/admin/upload?success=Video uploaded successfully", status_code=303)
     except Exception as e:
-         return RedirectResponse(url=f"/admin?error={str(e)}", status_code=303)
+        return RedirectResponse(url=f"/admin/upload?error={str(e)}", status_code=303)
 
 # ============ MOBILE API ============
 @app.post("/upload")
