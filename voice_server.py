@@ -16,6 +16,7 @@ import uvicorn
 from dotenv import load_dotenv
 import boto3
 from nltk.tokenize import word_tokenize
+import json
 
 load_dotenv()
 
@@ -60,6 +61,41 @@ nltk.download('punkt', quiet=True)
 video_index = {}    # Approved
 pending_index = {}  # Pending
 
+# ============ ACTIVITY LOGGING ============
+ACTIVITY_FILE = "activities.json"
+
+class ActivityManager:
+    @staticmethod
+    def log(action, details, type="info"):
+        try:
+            logs = []
+            if os.path.exists(ACTIVITY_FILE):
+                with open(ACTIVITY_FILE, "r") as f:
+                    logs = json.load(f)
+            
+            logs.insert(0, {
+                "id": secrets.token_hex(4),
+                "timestamp": datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
+                "action": action,
+                "details": details,
+                "type": type
+            })
+            
+            # Keep only last 100 logs
+            with open(ACTIVITY_FILE, "w") as f:
+                json.dump(logs[:100], f, indent=4)
+        except Exception as e:
+            logger.error(f"Log failed: {e}")
+
+    @staticmethod
+    def get_logs():
+        try:
+            if os.path.exists(ACTIVITY_FILE):
+                with open(ACTIVITY_FILE, "r") as f:
+                    return json.load(f)
+        except: pass
+        return []
+
 def get_public_url(key):
     return f"https://{BUCKET_NAME}.s3.{AWS_REGION}.amazonaws.com/{key}"
 
@@ -85,7 +121,7 @@ def index_s3_files():
                             "key": key,
                             "filename": filename,
                             "url": get_public_url(key),
-                            "date": obj['LastModified'].strftime("%Y-%m-%d %H:%M"),
+                            "date": obj['LastModified'].strftime('%Y-%m-%dT%H:%M:%SZ'),
                             "size": f"{round(obj['Size']/1024, 1)} KB"
                         }
                     else: 
@@ -102,6 +138,7 @@ def index_s3_files():
         
         video_index = v_idx
         pending_index = p_idx
+        ActivityManager.log("System Indexed", f"Successfully indexed {len(video_index)} signs and {len(pending_index)} pending reviews.", "info")
         logger.info(f"Indexed: {len(video_index)} Approved, {len(pending_index)} Pending")
     except Exception as e:
         logger.error(f"Index failed: {e}")
@@ -187,6 +224,10 @@ async def admin_library(request: Request):
 async def admin_upload(request: Request):
     return await render_admin(request, "upload")
 
+@app.get("/admin/reviews", response_class=HTMLResponse)
+async def admin_reviews(request: Request):
+    return await render_admin(request, "reviews")
+
 @app.get("/admin/activity", response_class=HTMLResponse)
 async def admin_activity(request: Request):
     return await render_admin(request, "activity")
@@ -216,6 +257,7 @@ async def render_admin(request: Request, page: str):
         },
         "pending_videos": list(pending_index.values()),
         "approved_videos": approved_list,
+        "activities": ActivityManager.get_logs(),
         "error": error,
         "success": success
     })
@@ -229,18 +271,22 @@ async def admin_action(request: Request, key: str = Form(...), action: str = For
     if not S3_AVAILABLE: raise HTTPException(500, "S3 Offline")
     
     try:
+        filename = key.split('/')[-1]
+        word = filename.replace('.mp4', '').lower().replace('_', ' ')
+
         if action == "approve":
-            filename = key.split('/')[-1]
             s3_client.copy_object(Bucket=BUCKET_NAME, CopySource={'Bucket': BUCKET_NAME, 'Key': key}, Key=filename)
             s3_client.delete_object(Bucket=BUCKET_NAME, Key=key)
+            ActivityManager.log("Approved Video", f"Sign '{word}' was approved and added to library.", "success")
             
         elif action == "reject":
             s3_client.delete_object(Bucket=BUCKET_NAME, Key=key)
+            ActivityManager.log("Rejected Video", f"Submission '{word}' was rejected and removed.", "error")
             
         index_s3_files()
-        return RedirectResponse(url="/admin/dashboard?success=Action successful", status_code=303)
+        return RedirectResponse(url="/admin/reviews?success=Action successful", status_code=303)
     except Exception as e:
-        return RedirectResponse(url=f"/admin/dashboard?error={str(e)}", status_code=303)
+        return RedirectResponse(url=f"/admin/reviews?error={str(e)}", status_code=303)
 
 @app.post("/admin/delete")
 async def admin_delete(request: Request, key: str = Form(...)):
@@ -248,7 +294,10 @@ async def admin_delete(request: Request, key: str = Form(...)):
     if not S3_AVAILABLE: raise HTTPException(500, "S3 Offline")
     
     try:
+        filename = key.split('/')[-1]
+        word = filename.replace('.mp4', '').lower().replace('_', ' ')
         s3_client.delete_object(Bucket=BUCKET_NAME, Key=key)
+        ActivityManager.log("Deleted Video", f"Sign '{word}' was permanently removed from library.", "error")
         index_s3_files()
         return RedirectResponse(url="/admin/library?success=Video deleted successfully", status_code=303)
     except Exception as e:
@@ -280,6 +329,9 @@ async def admin_edit(request: Request, old_key: str = Form(...), new_name: str =
         # Delete old
         s3_client.delete_object(Bucket=BUCKET_NAME, Key=old_key)
         
+        old_word = old_key.replace('.mp4', '').replace('_', ' ')
+        ActivityManager.log("Renamed Video", f"Sign '{old_word}' was renamed to '{new_name}'.", "info")
+        
         index_s3_files()
         return RedirectResponse(url="/admin/library?success=Video renamed successfully", status_code=303)
     except Exception as e:
@@ -309,6 +361,11 @@ async def admin_upload(request: Request, file: UploadFile = File(...), name: str
     except Exception as e:
         return RedirectResponse(url=f"/admin/upload?error={str(e)}", status_code=303)
 
+@app.get("/api/pending")
+async def get_pending_api(request: Request):
+    if not check_auth(request): return JSONResponse({"error": "Unauthorized"}, 401)
+    return list(pending_index.values())
+
 # ============ MOBILE API ============
 @app.post("/upload")
 async def mobile_upload(file: UploadFile = File(...), name: str = Form(...)):
@@ -335,7 +392,7 @@ async def mobile_upload(file: UploadFile = File(...), name: str = Form(...)):
              "key": key,
              "filename": filename,
              "url": get_public_url(key),
-             "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+             "date": datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
              "size": "New"
         }
         return {"message": "Video uploaded for review!", "status": "pending"}
@@ -355,32 +412,38 @@ async def translate(sentence: str = Form(None), audio: UploadFile = File(None)):
     if audio:
         try:
             content = await audio.read()
-            # Create a temp file
-            # If we utilize Google Speech Recognition, it prefers WAV.
-            # We will assume the frontend is updated to send WAV or we try to process as is.
-            # Determine suffix based on what we expect (frontend sends .wav but it might be M4A container)
-            # We will save as .mp4 first to be safe since MoviePy handles it well
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp:
+            # If we utilize Google Speech Recognition, it prefers PCM WAV.
+            # We save the uploaded file to a temporary location first.
+            suffix = os.path.splitext(audio.filename)[1] if audio.filename else ".wav"
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                 tmp.write(content)
                 temp_path = tmp.name
                 
             final_path = temp_path
-
-            # Conversion: Use MoviePy to ensure we have a valid WAV for SpeechRecognition
+            
+            # Conversion: Use MoviePy/FFmpeg to ensure we have a valid PCM WAV
             try:
-                # Import inside function to avoid startup delay
-                from moviepy.editor import AudioFileClip
+                try:
+                    from moviepy.editor import AudioFileClip
+                except ImportError:
+                    from moviepy import AudioFileClip
+                
+                import imageio_ffmpeg
+                
+                # Check if we need to set ffmpeg binary path explicitly
+                ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+                logger.info(f"Using FFmpeg binary: {ffmpeg_bin}")
                 
                 wav_path = temp_path + ".converted.wav"
-                # Load audio (works with m4a, mp3, mp4, etc. using built-in ffmpeg binary)
+                # Load audio
                 clip = AudioFileClip(temp_path)
-                clip.write_audiofile(wav_path, codec='pcm_s16le', verbose=False, logger=None)
+                # Write specifically as PCM WAV
+                clip.write_audiofile(wav_path, codec='pcm_s16le', logger=None)
                 clip.close()
-                
                 final_path = wav_path
             except Exception as e:
-                logger.error(f"MoviePy conversion failed: {e}")
-                # If conversion fails, we fall back to trying the original file
+                logger.error(f"Post-processing audio failed: {e}")
+                # We still try with the original final_path (which might already be a WAV)
                 pass
             
             if speech_recognizer:
@@ -416,27 +479,43 @@ async def translate(sentence: str = Form(None), audio: UploadFile = File(None)):
     if not text: return {"transcribed_text": "", "keywords": [], "videos": []}
 
     processed = text.capitalize()
-    try:
-        keywords = [w for w in word_tokenize(processed) if w.isalpha()]
-    except Exception:
-        # Fallback if NLTK punkt is missing or fails
-        keywords = [w for w in processed.split() if w.isalpha()]
-        
-    lower_words = [w.lower() for w in keywords]
     
+    # Tokenize everything but keep it simple
+    try:
+        raw_tokens = word_tokenize(text)
+    except Exception:
+        raw_tokens = text.split()
+        
     videos = []
-    for word in lower_words:
+    interpreted_keywords = []
+
+    for token in raw_tokens:
+        word = token.lower().strip()
+        if not word: continue
+        
+        # 1. Check if full word exists
         if word in video_index:
             videos.append(video_index[word])
+            interpreted_keywords.append(token)
         else:
+            # 2. Break down into letters (Finger-spelling)
+            # This ensures EVERY word has a representation
+            found_any_letter = False
             for char in word:
                 if char in video_index:
                     v = video_index[char].copy()
                     v['type'] = 'letter'
-                    v['word'] = char.upper() 
+                    v['word'] = char.upper()
                     videos.append(v)
+                    found_any_letter = True
+            
+            if found_any_letter:
+                interpreted_keywords.append(token)
+            elif word.isalnum():
+                # Even if no letters found (rare), still count as keyword for UI
+                interpreted_keywords.append(token)
                     
-    return {"transcribed_text": processed, "keywords": keywords, "videos": videos}
+    return {"transcribed_text": processed, "keywords": interpreted_keywords, "videos": videos}
 
 @app.get("/")
 def read_root():

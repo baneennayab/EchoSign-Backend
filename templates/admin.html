@@ -1,8 +1,28 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
+﻿<!DOCTYPE html>
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
+    <script>
+        const applyTheme = (theme) => {
+            const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            localStorage.theme = theme;
+        };
+
+        const theme = localStorage.theme || 'system';
+        applyTheme(theme);
+
+        // Listen for system changes if set to system
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            if (localStorage.theme === 'system') applyTheme('system');
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.LoadingBar) LoadingBar.start();
+            setTimeout(() => { if (window.LoadingBar) LoadingBar.finish(); }, 800);
+        });
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - {% if page == 'dashboard' %}Dashboard{% elif page == 'library' %}Video Library{% elif page ==
         'upload' %}Upload Video{% elif page == 'activity' %}Activity Log{% elif page == 'settings' %}Settings{% else
@@ -129,17 +149,235 @@
             background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
             background-size: 200% 100%;
         }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+
+        .dark ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.2);
+            border-radius: 10px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.4);
+        }
+
+        /* Top Loading Bar */
+        #topLoadingBar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #06b6d4, #8b5cf6, #ec4899);
+            z-index: 9999;
+            transform: translateX(-100%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Modal Transitions */
+        .modal-active {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            transform: scale(1) !important;
+        }
+
+        .custom-modal {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Modal Z-Index Overrides */
+        #videoModal,
+        #confirmModal,
+        #alertModal {
+            z-index: 99999 !important;
+        }
+
+        /* Desktop Sidebar Mini State */
+        @media (min-width: 1025px) {
+            #sidebar {
+                width: 288px;
+                /* 72 units */
+                transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            .sidebar-mini #sidebar {
+                width: 80px;
+            }
+
+            .sidebar-mini .sidebar-text {
+                display: none !important;
+            }
+
+            .sidebar-mini #main-content {
+                margin-left: 80px !important;
+            }
+
+            .sidebar-mini #sidebar .nav-item {
+                justify-content: center;
+                padding-left: 0;
+                padding-right: 0;
+            }
+
+            .sidebar-mini #sidebar .nav-item i {
+                margin: 0;
+            }
+
+            .sidebar-mini #sidebar .sidebar-logo-container {
+                flex-direction: column;
+                padding-left: 0;
+                padding-right: 0;
+                gap: 1rem;
+            }
+
+            .sidebar-mini #sidebar .sidebar-logo-container button {
+                margin: 0 !important;
+            }
+
+            .sidebar-mini #sidebar .theme-switcher-container {
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+
+        .theme-pill {
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 12px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            color: #94a3b8;
+            outline: none !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .theme-pill.active {
+            background: rgba(6, 182, 212, 0.1);
+            color: #06b6d4 !important;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.1);
+        }
+
+        .theme-pill:hover:not(.active) {
+            background: rgba(148, 163, 184, 0.1);
+            color: #64748b;
+        }
+
+        /* Responsive Sidebar */
+        @media (max-width: 1024px) {
+            #sidebar {
+                transform: translateX(-100%);
+                z-index: 100;
+            }
+
+            #sidebar.mobile-active {
+                transform: translateX(0);
+            }
+
+            #main-content {
+                margin-left: 0 !important;
+            }
+
+            #sidebar-overlay {
+                display: none;
+            }
+
+            #sidebar-overlay.active {
+                display: block;
+            }
+        }
+
+        /* Global Loader */
+        #globalLoader {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 15, 26, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 10000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .loader-spin {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(6, 182, 212, 0.1);
+            border-top: 4px solid #06b6d4;
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
     </style>
 </head>
 
 <body class="bg-light-bg text-slate-900 dark:bg-dark-bg dark:text-white min-h-screen font-sans">
+    <div id="topLoadingBar"></div>
 
-    <!-- Theme Toggle -->
-    <button onclick="toggleTheme()" aria-label="Toggle theme"
-        class="fixed top-6 right-6 z-50 p-3 rounded-2xl glass border border-slate-200/50 dark:border-slate-700/50 shadow-xl hover:scale-110 transition-transform focus:ring-2 focus:ring-cyan-500">
-        <i data-lucide="moon" class="w-5 h-5 dark:hidden text-slate-600"></i>
-        <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-yellow-400"></i>
-    </button>
+    <!-- Global Loader Overlay -->
+    <div id="globalLoader">
+        <div class="loader-spin mb-4"></div>
+        <p class="text-cyan-500 font-bold tracking-widest animate-pulse">ECHO SIGN</p>
+    </div>
+
+    <!-- Mobile Header -->
+    <header
+        class="lg:hidden sticky top-0 z-50 glass border-b border-slate-200/50 dark:border-slate-800/50 p-4 flex items-center justify-between">
+        <div onclick="nav('dashboard')" class="flex items-center gap-3 cursor-pointer group">
+            <div
+                class="w-10 h-10 rounded-xl overflow-hidden shadow-lg shadow-cyan-500/20 flex-shrink-0 group-hover:scale-105 transition-transform">
+                <img src="/static/logo.jpg?v=2" alt="Logo" class="w-full h-full object-cover">
+            </div>
+            <h1 class="font-extrabold text-lg group-hover:text-cyan-500 transition-colors">EchoSign</h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="cycleTheme()"
+                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 transition focus:outline-none focus:ring-0 active:scale-95"
+                aria-label="Toggle theme">
+                <i data-lucide="moon" class="w-5 h-5 dark:hidden text-slate-600"></i>
+                <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-yellow-400"></i>
+            </button>
+            <button onclick="toggleMobileSidebar()"
+                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 transition focus:outline-none focus:ring-0 active:scale-95"
+                aria-label="Menu">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+    </header>
+
+
+
+
+    <!-- Sidebar Overlay (for mobile) -->
+    <div id="sidebar-overlay" onclick="toggleMobileSidebar()"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] hidden lg:hidden"></div>
 
     {% if page == "login" %}
     <!-- LOGIN PAGE -->
@@ -160,7 +398,7 @@
                 </h1>
                 <p class="text-slate-500 dark:text-slate-400 mt-3 font-medium">Administration Portal</p>
             </div>
-            <form action="/login" method="POST" class="space-y-6">
+            <form action="/login" method="POST" class="space-y-6" onsubmit="LoadingBar.showGlobal()">
                 {% if request.query_params.get('error') %}
                 <div
                     class="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-3">
@@ -191,79 +429,204 @@
     <div id="app" class="flex min-h-screen">
         <!-- SIDEBAR -->
         <aside id="sidebar"
-            class="w-72 bg-white dark:bg-dark-surface border-r border-slate-200 dark:border-slate-800 flex flex-col fixed h-full z-40 transition-all duration-300">
-            <div class="p-6 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-lg shadow-cyan-500/20 flex-shrink-0">
+            class="bg-white dark:bg-dark-surface border-r border-slate-200 dark:border-slate-800 flex flex-col fixed h-full z-[100] transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] lg:translate-x-0">
+            <div
+                class="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center sidebar-logo-container">
+                <div onclick="nav('dashboard')" class="flex items-center gap-3 cursor-pointer group">
+                    <div
+                        class="w-12 h-12 rounded-2xl overflow-hidden shadow-lg shadow-cyan-500/20 flex-shrink-0 group-hover:scale-105 transition-transform">
                         <img src="/static/logo.jpg?v=2" alt="Logo" class="w-full h-full object-cover">
                     </div>
                     <div class="sidebar-text">
-                        <h1 class="font-extrabold text-xl leading-tight">EchoSign</h1>
+                        <h1 class="font-extrabold text-xl leading-tight group-hover:text-cyan-500 transition-colors">
+                            EchoSign</h1>
                         <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest">Admin Panel</p>
                     </div>
-                    <button onclick="toggleSidebar()"
-                        class="ml-auto p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition sidebar-text"
-                        aria-label="Collapse sidebar">
-                        <i data-lucide="panel-left-close" class="w-5 h-5 text-slate-400"></i>
-                    </button>
                 </div>
+                <button onclick="toggleMobileSidebar()"
+                    class="lg:hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none focus:ring-0 active:scale-95">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+                <button onclick="toggleSidebar()"
+                    class="hidden lg:flex ml-auto p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none focus:ring-0 active:scale-95"
+                    aria-label="Toggle width">
+                    <i id="sidebar-toggle-icon" data-lucide="panel-left-close" class="w-5 h-5 text-slate-400"></i>
+                </button>
             </div>
             <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
-                <a href="/admin/dashboard" data-page="dashboard"
+                <a href="/admin/dashboard" data-page="dashboard" onclick="event.preventDefault(); nav('dashboard')"
                     class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'dashboard' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
                     <i data-lucide="layout-grid" class="w-5 h-5 flex-shrink-0"></i>
                     <span class="sidebar-text">Dashboard</span>
                 </a>
-                <a href="/admin/library" data-page="library"
+                <a href="/admin/library" data-page="library" onclick="event.preventDefault(); nav('library')"
                     class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'library' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
                     <i data-lucide="library" class="w-5 h-5 flex-shrink-0"></i>
                     <span class="sidebar-text">Video Library</span>
                 </a>
-                <a href="/admin/upload" data-page="upload"
+                <a href="/admin/reviews" data-page="reviews" onclick="event.preventDefault(); nav('reviews')"
+                    class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'reviews' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                    <i data-lucide="check-square" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="sidebar-text">Reviews</span>
+                    <span id="sidebar-pending-badge"
+                        class="ml-auto bg-yellow-500 text-white text-[10px] px-1.5 py-0.5 rounded-full {% if pending_videos|length == 0 %}hidden{% endif %}">
+                        {{ pending_videos|length }}
+                    </span>
+                </a>
+                <a href="/admin/upload" data-page="upload" onclick="event.preventDefault(); nav('upload')"
                     class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'upload' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
                     <i data-lucide="upload-cloud" class="w-5 h-5 flex-shrink-0"></i>
                     <span class="sidebar-text">Upload Video</span>
                 </a>
-                <a href="/admin/activity" data-page="activity"
+                <a href="/admin/activity" data-page="activity" onclick="event.preventDefault(); nav('activity')"
                     class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'activity' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
                     <i data-lucide="activity" class="w-5 h-5 flex-shrink-0"></i>
                     <span class="sidebar-text">Activity Log</span>
                 </a>
-                <a href="/admin/settings" data-page="settings"
+                <a href="/admin/settings" data-page="settings" onclick="event.preventDefault(); nav('settings')"
                     class="nav-item w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left text-sm font-semibold transition-all {% if page == 'settings' %}bg-cyan-500/10 text-cyan-500{% else %}text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
                     <i data-lucide="settings" class="w-5 h-5 flex-shrink-0"></i>
                     <span class="sidebar-text">Settings</span>
                 </a>
             </nav>
             <div class="p-4 border-t border-slate-200 dark:border-slate-800">
-                <a href="/logout"
+                <a href="/logout" onclick="LoadingBar.showGlobal()"
                     class="flex items-center gap-3 text-slate-500 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400 text-sm font-semibold px-4 py-3 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
                     aria-label="Sign Out">
                     <i data-lucide="log-out" class="w-5 h-5"></i><span class="sidebar-text">Sign Out</span>
                 </a>
             </div>
+
+            <!-- THEME SWITCHER (SIDEBAR BOTTOM) -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-2xl gap-1 theme-switcher-container">
+                    <div id="theme-light" onclick="setTheme('light')" class="theme-pill" title="Light Theme">
+                        <i data-lucide="sun" class="w-4 h-4"></i>
+                    </div>
+                    <div id="theme-system" onclick="setTheme('system')" class="theme-pill" title="System Default">
+                        <i data-lucide="monitor" class="w-4 h-4"></i>
+                    </div>
+                    <div id="theme-dark" onclick="setTheme('dark')" class="theme-pill" title="Dark Theme">
+                        <i data-lucide="moon" class="w-4 h-4"></i>
+                    </div>
+                </div>
+            </div>
         </aside>
 
         <!-- MAIN CONTENT -->
-        <main id="main-content" class="flex-1 ml-72 transition-all duration-300">
+        <main id="main-content" class="flex-1 lg:ml-72 transition-all duration-500 w-full min-w-0">
             <!-- DASHBOARD VIEW -->
-            <div id="view-dashboard" class="view {% if page != 'dashboard' %}hidden{% endif %} p-8 animate-fade-in">
-                <!-- Header with gradient -->
-                <div class="relative rounded-3xl overflow-hidden mb-8 p-8 gradient-header">
-                    <div class="absolute inset-0 bg-black/20"></div>
-                    <div class="relative z-10">
-                        <h2 class="text-3xl font-extrabold text-white mb-2">Welcome Back! 👋</h2>
-                        <p class="text-white/80">Manage your PSL video dataset and monitor system health.</p>
+            <div id="view-dashboard"
+                class="view {% if page != 'dashboard' %}hidden{% endif %} p-4 lg:p-8 animate-fade-in w-full">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-extrabold">Control Center</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1">Manage and monitor your sign language dataset</p>
+                </div>
+
+                <!-- DASHBOARD SLIDER -->
+                <div
+                    class="relative w-full aspect-[16/10] lg:aspect-[3/1] rounded-3xl overflow-hidden mb-10 shadow-2xl group border border-slate-200/50 dark:border-slate-700/50">
+                    <div id="dashboard-slider"
+                        class="flex h-full transition-transform duration-1000 cubic-bezier(0.4, 0, 0.2, 1)">
+                        <!-- Slide 1: Mastering -->
+                        <div class="min-w-full h-full relative">
+                            <img src="/static/slider1.png" class="w-full h-full object-cover">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 lg:p-10">
+                                <span
+                                    class="text-cyan-400 font-bold text-[10px] lg:text-xs uppercase tracking-widest mb-1 lg:mb-2">Intelligence</span>
+                                <h3 class="text-xl lg:text-4xl font-black text-white mb-2 lg:mb-3">Mastering Sign
+                                    Language</h3>
+                                <p class="text-white/70 max-w-xl text-xs lg:text-base line-clamp-2 lg:line-clamp-none">
+                                    Advanced AI models analyzing hand gestures with extreme precision and speed.</p>
+                            </div>
+                        </div>
+                        <!-- Slide 2: Community -->
+                        <div class="min-w-full h-full relative">
+                            <img src="/static/slider2.png" class="w-full h-full object-cover">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 lg:p-10">
+                                <span
+                                    class="text-blue-400 font-bold text-[10px] lg:text-xs uppercase tracking-widest mb-1 lg:mb-2">Growth</span>
+                                <h3 class="text-xl lg:text-4xl font-black text-white mb-2 lg:mb-3">Growing Community
+                                </h3>
+                                <p class="text-white/70 max-w-xl text-xs lg:text-base line-clamp-2 lg:line-clamp-none">
+                                    Connecting thousands of users
+                                    through the universal language of signs.</p>
+                            </div>
+                        </div>
+                        <!-- Slide 3: Future -->
+                        <div class="min-w-full h-full relative">
+                            <img src="/static/slider3.png" class="w-full h-full object-cover">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 lg:p-10">
+                                <span
+                                    class="text-purple-400 font-bold text-[10px] lg:text-xs uppercase tracking-widest mb-1 lg:mb-2">Vision</span>
+                                <h3 class="text-xl lg:text-4xl font-black text-white mb-2 lg:mb-3">Future of Inclusive
+                                    Tech
+                                </h3>
+                                <p class="text-white/70 max-w-xl text-xs lg:text-base line-clamp-2 lg:line-clamp-none">
+                                    Breaking accessibility barriers
+                                    with cutting-edge real-time translation.</p>
+                            </div>
+                        </div>
+                        <!-- Slide 4: Monitor -->
+                        <div class="min-w-full h-full relative">
+                            <img src="/static/slider4.png" class="w-full h-full object-cover">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 lg:p-10">
+                                <span
+                                    class="text-emerald-400 font-bold text-[10px] lg:text-xs uppercase tracking-widest mb-1 lg:mb-2">Control</span>
+                                <h3 class="text-xl lg:text-4xl font-black text-white mb-2 lg:mb-3">Monitor System Health
+                                </h3>
+                                <p class="text-white/70 max-w-xl text-xs lg:text-base line-clamp-2 lg:line-clamp-none">
+                                    Real-time metrics and system
+                                    analytics for optimal performance.</p>
+                            </div>
+                        </div>
+                        <!-- Slide 5: Manage -->
+                        <div class="min-w-full h-full relative">
+                            <img src="/static/slider5.png" class="w-full h-full object-cover">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 lg:p-10">
+                                <span
+                                    class="text-amber-400 font-bold text-[10px] lg:text-xs uppercase tracking-widest mb-1 lg:mb-2">Management</span>
+                                <h3 class="text-xl lg:text-4xl font-black text-white mb-2 lg:mb-3">Manage Dataset
+                                    Library</h3>
+                                <p class="text-white/70 max-w-xl text-xs lg:text-base line-clamp-2 lg:line-clamp-none">
+                                    Effortlessly organize and curate
+                                    thousands of sign language contributions.</p>
+                            </div>
+                        </div>
+                        <!-- Slide 6: Community Growth -->
+                        <div class="min-w-full h-full relative">
+                            <img src="/static/slider6.png" class="w-full h-full object-cover">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-6 lg:p-10">
+                                <span
+                                    class="text-rose-400 font-bold text-[10px] lg:text-xs uppercase tracking-widest mb-1 lg:mb-2">Impact</span>
+                                <h3 class="text-xl lg:text-4xl font-black text-white mb-2 lg:mb-3">Empowering Lives</h3>
+                                <p class="text-white/70 max-w-xl text-xs lg:text-base line-clamp-2 lg:line-clamp-none">
+                                    Making a difference in the world
+                                    through inclusive communication technology.</p>
+                            </div>
+                        </div>
                     </div>
-                    <div class="absolute right-8 bottom-0 opacity-20 w-32 h-32 rounded-3xl overflow-hidden">
-                        <img src="/static/logo.jpg?v=2" alt="Logo" class="w-full h-full object-cover">
+                    <!-- Slider Indicators -->
+                    <div class="absolute bottom-4 lg:bottom-6 left-1/2 -translate-x-1/2 flex gap-2 lg:gap-3">
+                        <div class="slider-dot w-3 h-1.5 rounded-full bg-white/20 transition-all duration-300"></div>
+                        <div class="slider-dot w-3 h-1.5 rounded-full bg-white/20 transition-all duration-300"></div>
+                        <div class="slider-dot w-3 h-1.5 rounded-full bg-white/20 transition-all duration-300"></div>
+                        <div class="slider-dot w-3 h-1.5 rounded-full bg-white/20 transition-all duration-300"></div>
+                        <div class="slider-dot w-3 h-1.5 rounded-full bg-white/20 transition-all duration-300"></div>
+                        <div class="slider-dot w-3 h-1.5 rounded-full bg-white/20 transition-all duration-300"></div>
                     </div>
                 </div>
 
                 <!-- Stats Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    <div
-                        class="glass-strong border border-slate-200/50 dark:border-slate-700/50 p-6 rounded-3xl card-hover">
+                    <div onclick="nav('library')"
+                        class="glass-strong border border-slate-200/50 dark:border-slate-700/50 p-6 rounded-3xl card-hover cursor-pointer">
                         <div class="flex items-center justify-between mb-4">
                             <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 flex items-center justify-center">
                                 <i data-lucide="video" class="w-6 h-6 text-cyan-500"></i>
@@ -274,8 +637,8 @@
                         <div class="text-4xl font-black text-slate-900 dark:text-white mb-1">{{ stats.approved }}</div>
                         <div class="text-sm font-medium text-slate-500 dark:text-slate-400">Approved Videos</div>
                     </div>
-                    <div
-                        class="glass-strong border border-slate-200/50 dark:border-slate-700/50 p-6 rounded-3xl card-hover">
+                    <div onclick="nav('reviews')"
+                        class="glass-strong border border-slate-200/50 dark:border-slate-700/50 p-6 rounded-3xl card-hover cursor-pointer">
                         <div class="flex items-center justify-between mb-4">
                             <div class="w-12 h-12 rounded-2xl bg-yellow-500/10 flex items-center justify-center">
                                 <i data-lucide="clock" class="w-6 h-6 text-yellow-500"></i>
@@ -283,7 +646,8 @@
                             <span
                                 class="text-xs font-bold px-2 py-1 rounded-lg bg-yellow-500/10 text-yellow-500">Review</span>
                         </div>
-                        <div class="text-4xl font-black text-slate-900 dark:text-white mb-1">{{ stats.pending }}</div>
+                        <div id="dashboard-pending-count"
+                            class="text-4xl font-black text-slate-900 dark:text-white mb-1">{{ stats.pending }}</div>
                         <div class="text-sm font-medium text-slate-500 dark:text-slate-400">Pending Review</div>
                     </div>
                     <div
@@ -311,70 +675,154 @@
                     </div>
                 </div>
 
-                <!-- Pending Approvals -->
+                <!-- Recent Activity (Dashboard) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Left: Recent Activity -->
+                    <div
+                        class="glass-strong border border-slate-200/50 dark:border-slate-700/50 rounded-3xl overflow-hidden">
+                        <div
+                            class="p-6 border-b border-slate-200/50 dark:border-slate-700/50 flex justify-between items-center">
+                            <h3 class="font-bold text-xl">Recent Activity</h3>
+                            <a href="/admin/activity" onclick="event.preventDefault(); nav('activity')"
+                                class="text-sm font-bold text-cyan-500 hover:underline">View
+                                All</a>
+                        </div>
+                        <div
+                            class="divide-y divide-slate-200/50 dark:divide-slate-700/50 max-h-[400px] overflow-y-auto p-2">
+                            {% for log in activities[:10] %}
+                            <div class="p-4 flex gap-4 items-start">
+                                <div class="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center 
+                                    {% if log.type == 'success' %}bg-green-500/10 text-green-500
+                                    {% elif log.type == 'error' %}bg-red-500/10 text-red-500
+                                    {% else %}bg-blue-500/10 text-blue-500{% endif %}">
+                                    <i data-lucide="{% if log.type == 'success' %}check-circle{% elif log.type == 'error' %}x-circle{% else %}info{% endif %}"
+                                        class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-sm">{{ log.action }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ log.details }}</p>
+                                    <p class="text-[10px] text-slate-400 mt-2 initial-date">{{ log.timestamp }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% if not activities %}
+                            <p class="p-10 text-center text-slate-500 text-sm italic">No recent activities found.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Right: Quick Stats -->
+                    <div class="space-y-6">
+                        <div class="glass-strong border border-slate-200/50 dark:border-slate-700/50 p-6 rounded-3xl">
+                            <h3 class="font-bold text-lg mb-4">System Overview</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm text-slate-500">Video Storage</span>
+                                    <span class="text-sm font-bold text-cyan-500">92% Free</span>
+                                </div>
+                                <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-cyan-500" style="width: 8%"></div>
+                                </div>
+                                <div
+                                    class="pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+                                    <span class="text-sm text-slate-500">Pending Reviews</span>
+                                    <span id="overview-pending-count"
+                                        class="px-3 py-1 bg-yellow-500/10 text-yellow-500 rounded-lg font-bold text-xs">{{
+                                        pending_videos|length }} items</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-cyan-500 to-blue-600 p-6 rounded-3xl shadow-xl">
+                            <h3 class="text-white font-bold text-lg mb-2">Need Help?</h3>
+                            <p class="text-white/80 text-sm mb-4">Check the documentation or contact Narjis Khatoon
+                                technical team.</p>
+                            <button
+                                class="w-full py-3 bg-white text-cyan-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm">Contact
+                                Support</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REVIEWS VIEW -->
+            <div id="view-reviews" class="view {% if page != 'reviews' %}hidden{% endif %} p-8 animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-extrabold">Pending Reviews</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1">Review and approve user-contributed videos</p>
+                </div>
+
                 <div
                     class="glass-strong border border-slate-200/50 dark:border-slate-700/50 rounded-3xl overflow-hidden">
                     <div
-                        class="p-6 border-b border-slate-200/50 dark:border-slate-700/50 flex justify-between items-center">
+                        class="p-4 lg:p-6 border-b border-slate-200/50 dark:border-slate-700/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
-                            <h3 class="font-bold text-xl">Pending Approvals</h3>
-                            <p class="text-sm text-slate-500">Videos waiting for your review</p>
+                            <h3 class="font-bold text-xl text-slate-800 dark:text-white">Sign Submissions</h3>
+                            <p class="text-sm text-slate-500">Items submitted for approval</p>
                         </div>
-                        <span class="text-sm font-bold px-4 py-2 rounded-xl bg-yellow-500/10 text-yellow-500">{{
-                            pending_videos|length }} items</span>
+                        <span id="reviews-count-badge"
+                            class="text-sm font-bold px-4 py-2 rounded-xl bg-yellow-500/10 text-yellow-500 whitespace-nowrap">
+                            {{ pending_videos|length }} pending
+                        </span>
                     </div>
-                    {% if pending_videos %}
-                    <div class="divide-y divide-slate-200/50 dark:divide-slate-700/50 max-h-[500px] overflow-y-auto">
+                    <div id="pending-reviews-list" class="divide-y divide-slate-200/50 dark:divide-slate-700/50">
+                        {% if pending_videos %}
                         {% for video in pending_videos %}
                         <div
-                            class="p-6 flex items-center gap-6 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                            <div class="relative group">
+                            class="p-4 lg:p-6 flex flex-col lg:flex-row items-stretch lg:items-center gap-4 lg:gap-6 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                            <div class="relative group flex-shrink-0">
                                 <video src="{{ video.url }}"
-                                    class="w-40 h-24 bg-black rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                                    class="w-full lg:w-48 aspect-video lg:h-28 bg-black rounded-xl object-cover border border-slate-200 dark:border-slate-700"
                                     preload="metadata"></video>
                                 <div
-                                    class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-xl transition-opacity">
+                                    class="absolute inset-0 bg-black/50 opacity-0 lg:group-hover:opacity-100 flex items-center justify-center rounded-xl transition-opacity">
                                     <button onclick="previewVideo('{{ video.url }}')"
-                                        class="p-2 bg-white/20 rounded-full hover:bg-white/40">
-                                        <i data-lucide="play" class="w-5 h-5 text-white"></i>
+                                        class="p-3 bg-white/20 rounded-full hover:bg-white/40 backdrop-blur-sm">
+                                        <i data-lucide="play" class="w-6 h-6 text-white"></i>
                                     </button>
                                 </div>
                             </div>
                             <div class="flex-1 min-w-0">
-                                <h4 class="font-bold text-lg mb-1 truncate">{{ video.filename }}</h4>
-                                <div class="flex gap-4 text-sm text-slate-500 dark:text-slate-400">
-                                    <span class="flex items-center gap-1"><i data-lucide="calendar"
-                                            class="w-4 h-4"></i>{{ video.date }}</span>
-                                    <span class="flex items-center gap-1"><i data-lucide="hard-drive"
-                                            class="w-4 h-4"></i>{{ video.size }}</span>
+                                <h4 class="font-bold text-lg mb-1 truncate capitalize text-slate-800 dark:text-white">
+                                    {{ video.filename.replace('.mp4', '').replace('_', ' ') }}
+                                </h4>
+                                <div
+                                    class="flex flex-wrap gap-x-4 gap-y-2 text-xs lg:text-sm text-slate-500 dark:text-slate-400 mt-2">
+                                    <span class="flex items-center gap-1.5"><i data-lucide="calendar"
+                                            class="w-4 h-4"></i><span class="initial-date">{{ video.date
+                                            }}</span></span>
+                                    <span class="flex items-center gap-1.5"><i data-lucide="file-video"
+                                            class="w-4 h-4 text-cyan-500"></i>{{ video.filename }}</span>
+                                    <span
+                                        class="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">{{
+                                        video.size }}</span>
                                 </div>
                             </div>
-                            <div class="flex gap-3">
-                                <form action="/admin/action" method="POST">
+                            <div class="flex flex-col sm:flex-row gap-3 mt-2 lg:mt-0">
+                                <form action="/admin/action" method="POST" onsubmit="LoadingBar.showGlobal()"
+                                    class="flex-1">
                                     <input type="hidden" name="key" value="{{ video.key }}">
                                     <input type="hidden" name="action" value="approve">
                                     <button
-                                        class="px-5 py-2.5 bg-green-500 text-white rounded-xl font-bold text-sm hover:bg-green-600 shadow-lg shadow-green-500/20 transition-all hover:-translate-y-0.5">Approve</button>
+                                        class="w-full px-5 py-3 bg-green-500 text-white rounded-xl font-bold text-sm lg:text-base hover:bg-green-600 shadow-lg shadow-green-500/20 transition-all active:scale-95">Approve</button>
                                 </form>
-                                <form action="/admin/action" method="POST">
-                                    <input type="hidden" name="key" value="{{ video.key }}">
-                                    <input type="hidden" name="action" value="reject">
-                                    <button
-                                        class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-sm hover:bg-red-500 hover:text-white transition-all">Reject</button>
-                                </form>
+                                <button onclick="handleReject('{{ video.key }}')"
+                                    class="flex-1 px-5 py-3 bg-red-500 text-white rounded-xl font-bold text-sm lg:text-base hover:bg-red-600 shadow-lg shadow-red-500/20 transition-all active:scale-95">Reject</button>
                             </div>
                         </div>
                         {% endfor %}
-                    </div>
-                    {% else %}
-                    <div class="p-16 text-center">
-                        <div
-                            class="w-20 h-20 mx-auto mb-4 rounded-full bg-green-500/10 flex items-center justify-center">
-                            <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
+                        {% else %}
+                        <div class="p-20 text-center">
+                            <div
+                                class="w-24 h-24 mx-auto mb-6 rounded-3xl bg-green-500/10 flex items-center justify-center">
+                                <i data-lucide="check-circle-2" class="w-12 h-12 text-green-500"></i>
+                            </div>
+                            <h4 class="text-xl font-bold mb-2">No Submissions Found</h4>
+                            <p class="text-slate-500 dark:text-slate-400 font-medium max-w-sm mx-auto">Great job! All
+                                submitted videos have been processed and approved/rejected.</p>
                         </div>
-                        <p class="text-slate-500 dark:text-slate-400 font-medium">All caught up! No pending videos.</p>
+                        {% endif %}
                     </div>
-                    {% endif %}
                 </div>
             </div>
 
@@ -423,7 +871,7 @@
                         <i data-lucide="x" class="w-6 h-6"></i>
                     </button>
                     <h3 class="text-xl font-bold mb-6 text-slate-900 dark:text-white">Edit Video Name</h3>
-                    <form id="editForm" action="/admin/edit" method="POST">
+                    <form id="editForm" action="/admin/edit" method="POST" onsubmit="LoadingBar.showGlobal()">
                         <input type="hidden" name="old_key" id="editKey">
                         <div class="mb-6">
                             <label
@@ -455,6 +903,7 @@
                         <p class="text-slate-500 dark:text-slate-400 mt-2">Add a new word to the PSL dictionary</p>
                     </div>
                     <form action="/admin/upload" method="POST" enctype="multipart/form-data"
+                        onsubmit="LoadingBar.showGlobal()"
                         class="glass-strong border border-slate-200/50 dark:border-slate-700/50 p-8 rounded-3xl space-y-6">
                         <div>
                             <label
@@ -498,10 +947,33 @@
                 </div>
                 <div
                     class="glass-strong border border-slate-200/50 dark:border-slate-700/50 rounded-3xl overflow-hidden">
-                    <div class="p-6 text-center text-slate-500">
-                        <i data-lucide="activity" class="w-12 h-12 mx-auto mb-4 opacity-50"></i>
-                        <p>Activity log will be populated from backend API</p>
-                        <p class="text-xs mt-2 text-slate-400"><!-- API Hook: GET /api/activity --></p>
+                    <div class="divide-y divide-slate-200/50 dark:divide-slate-700/50">
+                        {% for log in activities %}
+                        <div
+                            class="p-6 flex gap-6 items-center hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                            <div class="w-12 h-12 rounded-2xl flex-shrink-0 flex items-center justify-center 
+                                {% if log.type == 'success' %}bg-green-500/10 text-green-500
+                                {% elif log.type == 'error' %}bg-red-500/10 text-red-500
+                                {% else %}bg-blue-500/10 text-blue-500{% endif %}">
+                                <i data-lucide="{% if log.type == 'success' %}check-circle{% elif log.type == 'error' %}x-circle{% else %}info{% endif %}"
+                                    class="w-6 h-6"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-bold text-lg">{{ log.action }}</h4>
+                                <p class="text-slate-500 dark:text-slate-400 mt-1">{{ log.details }}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm font-bold text-slate-900 dark:text-white initial-date">{{
+                                    log.timestamp }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% if not activities %}
+                        <div class="p-20 text-center">
+                            <i data-lucide="history" class="w-16 h-16 mx-auto mb-4 opacity-10"></i>
+                            <p class="text-slate-500">No activity recorded yet.</p>
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -565,55 +1037,397 @@
         </div>
     </div>
 
-    <!-- TOAST -->
     {% if success or request.query_params.get('success') %}
     <div id="toast"
-        class="fixed bottom-6 right-6 glass-strong border border-green-500/30 rounded-2xl p-4 flex items-center gap-4 animate-slide-up shadow-2xl">
-        <div class="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
-            <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
+        class="fixed bottom-6 right-6 glass-strong border border-green-500/50 bg-green-500/5 rounded-2xl p-4 flex items-center gap-4 animate-slide-up shadow-2xl z-[100] min-w-[300px]">
+        <div class="w-12 h-12 rounded-xl bg-green-500 shadow-lg shadow-green-500/30 flex items-center justify-center">
+            <i data-lucide="check-circle" class="w-6 h-6 text-white"></i>
         </div>
         <div>
-            <h4 class="font-bold text-slate-900 dark:text-white">Success</h4>
-            <p class="text-sm text-slate-500">{{ success or request.query_params.get('success') }}</p>
+            <h4 class="font-black text-slate-900 dark:text-white">Action Successful</h4>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{{ success or request.query_params.get('success') }}
+            </p>
         </div>
     </div>
     {% endif %}
 
+    {% if error or request.query_params.get('error') %}
+    <div id="toast-err"
+        class="fixed bottom-6 right-6 glass-strong border border-red-500/50 bg-red-500/5 rounded-2xl p-4 flex items-center gap-4 animate-slide-up shadow-2xl z-[100] min-w-[300px]">
+        <div class="w-12 h-12 rounded-xl bg-red-500 shadow-lg shadow-red-500/30 flex items-center justify-center">
+            <i data-lucide="alert-circle" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+            <h4 class="font-black text-slate-900 dark:text-white">System Notice</h4>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{{ error or request.query_params.get('error') }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- CUSTOM CONFIRM MODAL -->
+    <div id="confirmModal"
+        class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+            class="custom-modal glass-strong border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center transform scale-90 opacity-0 bg-slate-900/90 dark:bg-slate-900/90">
+            <div class="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i data-lucide="alert-triangle" class="w-10 h-10 text-red-500"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2 text-white" id="confirmTitle">Are you sure?</h3>
+            <p class="text-slate-400 mb-8" id="confirmMessage">This action cannot be undone.</p>
+            <div class="flex gap-4">
+                <button id="confirmCancel"
+                    class="flex-1 py-3 px-6 rounded-xl bg-slate-800 text-slate-300 font-bold hover:bg-slate-700 transition">Cancel</button>
+                <button id="confirmBtn"
+                    class="flex-1 py-3 px-6 rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 transition shadow-lg shadow-red-500/20">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM ALERT MODAL -->
+    <div id="alertModal"
+        class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+            class="custom-modal glass-strong border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center transform scale-90 opacity-0 bg-slate-900/90 dark:bg-slate-900/90">
+            <div id="alertIconBox"
+                class="w-20 h-20 bg-cyan-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i id="alertIcon" data-lucide="info" class="w-10 h-10 text-cyan-500"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2 text-white" id="alertTitle">Notice</h3>
+            <p class="text-slate-400 mb-8" id="alertMessage">Something happened.</p>
+            <button id="alertClose"
+                class="w-full py-3 px-6 rounded-xl gradient-header text-white font-bold transition shadow-lg">Okay</button>
+        </div>
+    </div>
+
     <script>
+        // ========== LOADING BAR LOGIC (YouTube style) ==========
+        const LoadingBar = {
+            timer: null,
+            progress: 0,
+            start() {
+                this.progress = 0;
+                const bar = document.getElementById('topLoadingBar');
+                bar.style.transition = 'none';
+                bar.style.transform = 'translateX(-100%)';
+
+                setTimeout(() => {
+                    bar.style.transition = 'transform 0.4s cubic-bezier(0.1, 0, 0, 1)';
+                    this.progress = -30 + (Math.random() * 10);
+                    bar.style.transform = `translateX(${this.progress}%)`;
+
+                    this.timer = setInterval(() => {
+                        if (this.progress < -5) {
+                            this.progress += Math.random() * 2;
+                            bar.style.transform = `translateX(${this.progress}%)`;
+                        }
+                    }, 500);
+                }, 10);
+            },
+            finish() {
+                clearInterval(this.timer);
+                const bar = document.getElementById('topLoadingBar');
+                bar.style.transform = 'translateX(0%)';
+                setTimeout(() => {
+                    bar.style.transform = 'translateX(100%)';
+                    setTimeout(() => {
+                        bar.style.transition = 'none';
+                        bar.style.transform = 'translateX(-100%)';
+                    }, 400);
+                }, 200);
+            },
+            showGlobal() {
+                this.start();
+                document.getElementById('globalLoader').classList.add('active');
+            },
+            hideGlobal() {
+                this.finish();
+                document.getElementById('globalLoader').classList.remove('active');
+            }
+        };
+
+        // ========== INITIALIZATION ==========
+        function formatDate(iso) {
+            if (!iso) return 'N/A';
+            const d = new Date(iso);
+            return d.getFullYear() + '-' +
+                String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                String(d.getDate()).padStart(2, '0') + ' ' +
+                String(d.getHours()).padStart(2, '0') + ':' +
+                String(d.getMinutes()).padStart(2, '0');
+        }
+
         // ========== DATA INITIALIZATION ==========
-        let allVideos = {{ approved_videos| tojson | safe if approved_videos else '[]' }};
-        let currentVideos = [...allVideos];
+        const rawVideos = '{{ approved_videos | tojson | safe }}';
+        let allVideos = [];
+        try { allVideos = JSON.parse(rawVideos); } catch (e) { console.warn("Failed to parse videos:", e); }
+
+        document.querySelectorAll('.initial-date').forEach(el => {
+            el.textContent = formatDate(el.textContent);
+        });
+        let currentVideos = Array.isArray(allVideos) ? [...allVideos] : []; console.log("Loaded " + currentVideos.length + " videos");
         let displayedCount = 0;
         let isBatchLoading = false;
         const VIDEOS_PER_BATCH = 20;
+        try { lucide.createIcons(); } catch (e) { console.error("Lucide failed:", e); }
 
-        // ========== INITIALIZATION ==========
-        lucide.createIcons();
-        if (localStorage.theme === 'light') document.documentElement.classList.remove('dark');
-        else document.documentElement.classList.add('dark');
+        // ========== DASHBOARD SLIDER LOGIC ==========
+        let currentSlide = 0;
+        const slider = document.getElementById('dashboard-slider');
+        const dots = document.querySelectorAll('.slider-dot');
+        const slideCount = 6;
 
-        // Theme
-        function toggleTheme() {
-            document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        function nextSlide() {
+            if (!slider || dots.length === 0) return;
+            currentSlide = (currentSlide + 1) % slideCount;
+            slider.style.transform = `translateX(-${currentSlide * 100}%)`;
+            dots.forEach((dot, idx) => {
+                const isActive = idx === currentSlide;
+                dot.style.width = isActive ? '24px' : '12px';
+                dot.style.backgroundColor = isActive ? 'rgb(6, 182, 212)' : 'rgba(255, 255, 255, 0.2)';
+            });
         }
+        setInterval(nextSlide, 5000);
+        // Set initial state for dots
+        if (dots[0]) {
+            dots[0].style.width = '24px';
+            dots[0].style.backgroundColor = 'rgb(6, 182, 212)';
+        }
+
+        // ========== NETWORK STATUS LOGIC ==========
+        function updateOnlineStatus() {
+            const banner = document.getElementById('offline-banner');
+            if (navigator.onLine) {
+                if (banner) banner.style.transform = 'translateY(100px)';
+            } else {
+                if (!banner) {
+                    const b = document.createElement('div');
+                    b.id = 'offline-banner';
+                    b.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[200] bg-red-500 text-white px-6 py-3 rounded-2xl font-bold shadow-2xl flex items-center gap-3 transition-transform duration-500';
+                    b.innerHTML = '<i data-lucide="wifi-off" class="w-5 h-5"></i> No internet connection';
+                    document.body.appendChild(b);
+                    lucide.createIcons({ root: b });
+                    setTimeout(() => b.style.transform = 'translateY(0)', 100);
+                } else {
+                    banner.style.transform = 'translateY(0)';
+                }
+            }
+        }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+
+        // Custom Modals Logic
+        function customConfirm(title, message, btnText = 'Delete') {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirmModal');
+                const box = modal.querySelector('.custom-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                document.getElementById('confirmBtn').textContent = btnText;
+
+                setTimeout(() => box.classList.add('modal-active'), 10);
+
+                const close = (res) => {
+                    box.classList.remove('modal-active');
+                    setTimeout(() => {
+                        modal.classList.add('hidden');
+                        modal.classList.remove('flex');
+                        resolve(res);
+                    }, 300);
+                };
+
+                document.getElementById('confirmBtn').onclick = () => close(true);
+                document.getElementById('confirmCancel').onclick = () => close(false);
+                modal.onclick = (e) => { if (e.target === modal) close(false); };
+            });
+        }
+
+        function customAlert(title, message, type = 'info') {
+            const modal = document.getElementById('alertModal');
+            const box = modal.querySelector('.custom-modal');
+            const icon = document.getElementById('alertIcon');
+            const iconBox = document.getElementById('alertIconBox');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('alertTitle').textContent = title;
+            document.getElementById('alertMessage').textContent = message;
+
+            if (type === 'error') {
+                iconBox.className = 'w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6';
+                icon.className = 'w-10 h-10 text-red-500';
+                icon.setAttribute('data-lucide', 'x-circle');
+            } else {
+                iconBox.className = 'w-20 h-20 bg-cyan-500/10 rounded-full flex items-center justify-center mx-auto mb-6';
+                icon.className = 'w-10 h-10 text-cyan-500';
+                icon.setAttribute('data-lucide', 'info');
+            }
+            if (window.lucide) lucide.createIcons({ root: iconBox });
+
+            setTimeout(() => box.classList.add('modal-active'), 10);
+
+            const close = () => {
+                box.classList.remove('modal-active');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 300);
+            };
+
+            document.getElementById('alertClose').onclick = close;
+            modal.onclick = (e) => { if (e.target === modal) close(); };
+        }
+
+        // Theme System
+        function cycleTheme() {
+            const current = localStorage.theme || 'system';
+            const next = current === 'system' ? 'light' : (current === 'light' ? 'dark' : 'system');
+            setTheme(next);
+        }
+
+        function setTheme(theme) {
+            applyTheme(theme);
+            updateThemeUI(theme);
+        }
+
+        function updateThemeUI(theme) {
+            document.querySelectorAll('.theme-pill').forEach(el => el.classList.remove('active'));
+            // Sidebar buttons
+            const activePill = document.getElementById('theme-' + theme);
+            if (activePill) activePill.classList.add('active');
+
+            // Mobile toggle icon update
+            const mobileMoon = document.querySelector('header .lucide-moon');
+            const mobileSun = document.querySelector('header .lucide-sun');
+            const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (mobileMoon && mobileSun) {
+                if (isDark) {
+                    mobileMoon.classList.add('hidden');
+                    mobileSun.classList.remove('hidden');
+                } else {
+                    mobileMoon.classList.remove('hidden');
+                    mobileSun.classList.add('hidden');
+                }
+            }
+        }
+
+        // Initialize Theme UI
+        document.addEventListener('DOMContentLoaded', () => {
+            updateThemeUI(localStorage.theme || 'system');
+        });
+
+        // Global override for native's
+        window.confirm = (msg) => { console.warn("Native confirm blocked. Use customConfirm() instead."); return true; };
+        window.alert = (msg) => customAlert('Alert', msg);
 
         // Sidebar
         function toggleSidebar() {
-            document.getElementById('app').classList.toggle('sidebar-collapsed');
+            const app = document.getElementById('app');
+            const icon = document.getElementById('sidebar-toggle-icon');
+            app.classList.toggle('sidebar-mini');
+
+            // Flip icon for desktop
+            if (icon) {
+                const isMini = app.classList.contains('sidebar-mini');
+                icon.setAttribute('data-lucide', isMini ? 'panel-left-open' : 'panel-left-close');
+                if (window.lucide) lucide.createIcons({ root: icon.parentElement });
+            }
+
+            // On mobile, if this is called, it should just behave like a close
+            if (window.innerWidth < 1024) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('sidebar-overlay');
+                sidebar.classList.remove('mobile-active');
+                if (overlay) {
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('active');
+                }
+            }
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            // Ensure desktop mini state doesn't interfere with mobile full-width view
+            document.getElementById('app').classList.remove('sidebar-mini');
+
+            sidebar.classList.toggle('mobile-active');
+            if (overlay) {
+                overlay.classList.toggle('hidden');
+                overlay.classList.toggle('active');
+            }
         }
 
         // Navigation
         function nav(pageId) {
+            // Smart mobile sidebar toggle
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (window.innerWidth < 1024 && sidebar.classList.contains('mobile-active')) {
+                sidebar.classList.remove('mobile-active');
+                overlay.classList.add('hidden');
+                overlay.classList.remove('active');
+            }
+
+            LoadingBar.start();
             document.querySelectorAll('.view').forEach(el => el.classList.add('hidden'));
             const targetView = document.getElementById('view-' + pageId);
             if (targetView) targetView.classList.remove('hidden');
+
+            // Force refresh pending data when visiting reviews or dashboard
+            if (pageId === 'reviews' || pageId === 'dashboard') {
+                refreshPendingReviews();
+            }
+
+            // Highlighting active nav item
+            document.querySelectorAll('.nav-item').forEach(el => {
+                const isTarget = el.getAttribute('data-page') === pageId;
+                el.classList.toggle('bg-cyan-500/10', isTarget);
+                el.classList.toggle('text-cyan-500', isTarget);
+                el.classList.toggle('text-slate-500', !isTarget);
+                el.classList.toggle('dark:text-slate-400', !isTarget);
+            });
+
+            // Update URL and Title
+            const titleMap = {
+                'dashboard': 'Dashboard',
+                'library': 'Video Library',
+                'reviews': 'Pending Reviews',
+                'upload': 'Upload Video',
+                'activity': 'Activity Log',
+                'settings': 'Settings'
+            };
+            document.title = (titleMap[pageId] || 'Admin') + ' - EchoSign';
+            window.history.pushState({ page: pageId }, '', '/admin/' + pageId);
 
             // Load videos when navigating to library
             if (pageId === 'library') {
                 initVideoLibrary();
             }
+
+            // Update Page Title for SPA feel
+            const titles = { 'dashboard': 'Dashboard', 'library': 'Video Library', 'reviews': 'Reviews', 'upload': 'Upload Video', 'activity': 'Activity Log', 'settings': 'Settings' };
+            document.title = 'Admin - ' + (titles[pageId] || 'EchoSign');
+
+            setTimeout(() => LoadingBar.finish(), 300);
         }
+
+        window.onpopstate = function (event) {
+            if (event.state && event.state.pageId) {
+                nav(event.state.pageId);
+            } else {
+                const path = window.location.pathname;
+                const page = path.includes('library') ? 'library' :
+                    path.includes('reviews') ? 'reviews' :
+                        path.includes('upload') ? 'upload' :
+                            path.includes('activity') ? 'activity' :
+                                path.includes('settings') ? 'settings' : 'dashboard';
+                nav(page);
+            }
+        };
 
         // ========== VIDEO LIBRARY (INFINITE SCROLL) ==========
         function initVideoLibrary() {
@@ -636,23 +1450,58 @@
             if (isBatchLoading || displayedCount >= currentVideos.length) return;
 
             isBatchLoading = true;
+            // Only show loading bar for the very first load
+            if (displayedCount === 0) LoadingBar.start();
+
             const grid = document.getElementById('videoGrid');
             const batch = currentVideos.slice(displayedCount, displayedCount + VIDEOS_PER_BATCH);
 
-            let html = '';
-            batch.forEach(video => html += createVideoCard(video));
-            grid.insertAdjacentHTML('beforeend', html);
+            // Show skeletons first
+            const skeletonHtml = Array(batch.length).fill(0).map(() => `
+                <div class="video-card glass-strong border border-slate-200/50 dark:border-slate-700/50 rounded-2xl overflow-hidden p-0">
+                    <div class="aspect-video skeleton"></div>
+                    <div class="p-4 space-y-3">
+                        <div class="h-6 w-3/4 skeleton rounded-lg"></div>
+                        <div class="flex gap-2">
+                            <div class="h-8 flex-1 skeleton rounded-lg"></div>
+                            <div class="h-8 flex-1 skeleton rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
 
-            displayedCount += batch.length;
-            isBatchLoading = false;
+            const tempContainer = document.createElement('div');
+            tempContainer.innerHTML = skeletonHtml;
+            const skeletonNodes = Array.from(tempContainer.children);
+            skeletonNodes.forEach(node => grid.appendChild(node));
 
-            const info = document.getElementById('videoCountInfo');
-            if (info) info.textContent = `Showing ${displayedCount} of ${currentVideos.length} videos`;
+            setTimeout(() => {
+                let html = '';
+                batch.forEach(video => html += createVideoCard(video));
 
-            const btn = document.getElementById('loadMoreBtn');
-            if (btn) btn.style.display = (displayedCount >= currentVideos.length) ? 'none' : 'block';
+                // Replace skeletons with actual cards
+                skeletonNodes.forEach((node, i) => {
+                    if (batch[i]) {
+                        const cardDiv = document.createElement('div');
+                        cardDiv.innerHTML = createVideoCard(batch[i]);
+                        node.replaceWith(cardDiv.firstElementChild);
+                    } else {
+                        node.remove();
+                    }
+                });
 
-            if (window.lucide) lucide.createIcons({ root: grid });
+                displayedCount += batch.length;
+                isBatchLoading = false;
+                if (displayedCount === batch.length) LoadingBar.finish();
+
+                const info = document.getElementById('videoCountInfo');
+                if (info) info.textContent = `Showing ${displayedCount} of ${currentVideos.length} videos`;
+
+                const btn = document.getElementById('loadMoreBtn');
+                if (btn) btn.style.display = (displayedCount >= currentVideos.length) ? 'none' : 'block';
+
+                if (window.lucide) lucide.createIcons({ root: grid });
+            }, 300);
         }
 
         function setupInfiniteScroll() {
@@ -668,31 +1517,44 @@
 
         function createVideoCard(video) {
             return `
-                <div class="video-card group glass-strong border border-slate-200/50 dark:border-slate-700/50 rounded-2xl overflow-hidden video-thumb">
-                    <div class="aspect-video bg-black relative">
-                        <div class="w-full h-full bg-slate-800 flex items-center justify-center">
-                            <i data-lucide="video" class="w-8 h-8 text-slate-600"></i>
-                        </div>
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                            <button onclick="previewVideo('${video.url}')" class="p-3 bg-white/20 backdrop-blur rounded-full hover:bg-white/40 transition">
-                                <i data-lucide="play" class="w-6 h-6 text-white"></i>
+                <div class="video-card group glass-strong border border-slate-200/50 dark:border-slate-700/50 rounded-2xl overflow-hidden video-thumb animate-fade-in shadow-xl shadow-black/5">
+                    <div class="aspect-video bg-black relative overflow-hidden">
+                        <video src="${video.url}#t=0.1" class="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" preload="metadata" muted playsinline></video>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-100 transition-opacity"></div>
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all transform scale-75 group-hover:scale-100">
+                            <button onclick="previewVideo('${video.url}')" class="p-3 bg-white/20 backdrop-blur-md border border-white/20 rounded-full hover:bg-white/40 transition shadow-2xl">
+                                <i data-lucide="play" class="w-6 h-6 text-white text-shadow"></i>
                             </button>
                         </div>
                     </div>
-                    <div class="p-4">
+                    <div class="p-4 bg-white/5 dark:bg-white/5 backdrop-blur-sm">
                         <h3 class="font-bold text-slate-900 dark:text-white capitalize truncate mb-3">${video.word}</h3>
                         <div class="flex gap-2">
-                            <button onclick="openEditModal('${video.key}', '${video.word}')" class="flex-1 py-2 rounded-lg bg-cyan-500/10 text-cyan-500 text-xs font-bold hover:bg-cyan-500 hover:text-white transition-all flex items-center justify-center gap-1">
+                            <button onclick="openEditModal('${video.key}', '${video.word}')" class="flex-1 py-2 rounded-lg bg-cyan-500/10 text-cyan-500 text-xs font-bold hover:bg-cyan-50 hover:text-white transition-all flex items-center justify-center gap-1">
                                 <i data-lucide="pencil" class="w-3 h-3"></i> Edit
                             </button>
-                            <form action="/admin/delete" method="POST" onsubmit="return confirm('Delete this video permanently?')" class="flex-1">
-                                <input type="hidden" name="key" value="${video.key}">
-                                <button class="w-full py-2 rounded-lg bg-red-500/10 text-red-500 text-xs font-bold hover:bg-red-500 hover:text-white transition-all">Delete</button>
-                            </form>
+                            <button onclick="handleDeleteVideo('${video.key}')" class="flex-1 py-2 rounded-lg bg-red-500/10 text-red-500 text-xs font-bold hover:bg-red-500 hover:text-white transition-all">Delete</button>
                         </div>
                     </div>
                 </div>
             `;
+        }
+
+        async function handleDeleteVideo(key) {
+            const confirmed = await customConfirm('Delete Video?', 'This will permanently remove the video from S3 storage.');
+            if (confirmed) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/admin/delete';
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'key';
+                input.value = key;
+                form.appendChild(input);
+                document.body.appendChild(form);
+                LoadingBar.showGlobal();
+                form.submit();
+            }
         }
 
         // Fast Client-Side Search
@@ -777,11 +1639,106 @@
             }
         }
 
+        // Live Updates for Pending Reviews
+        let lastPendingCount = {{ pending_videos| length }};
+
+        async function refreshPendingReviews() {
+            try {
+                const res = await fetch('/api/pending');
+                const videos = await res.json();
+
+                // Update Badge Counts everywhere
+                const count = videos.length;
+                const sidebarBadge = document.getElementById('sidebar-pending-badge');
+                if (sidebarBadge) {
+                    sidebarBadge.textContent = count;
+                    sidebarBadge.classList.toggle('hidden', count === 0);
+                }
+
+                const dashboardCount = document.getElementById('dashboard-pending-count');
+                if (dashboardCount) dashboardCount.textContent = count;
+
+                const overviewCount = document.getElementById('overview-pending-count');
+                if (overviewCount) overviewCount.textContent = count + ' items';
+
+                const reviewsBadge = document.getElementById('reviews-count-badge');
+                if (reviewsBadge) reviewsBadge.textContent = count + ' pending';
+
+                // Only rebuild list if count actually changed or if we are on the reviews page
+                const reviewsContainer = document.getElementById('pending-reviews-list');
+                if (reviewsContainer && (count !== lastPendingCount || document.querySelector('#view-reviews:not(.hidden)'))) {
+                    if (count === 0) {
+                        reviewsContainer.innerHTML = `
+                            <div class="p-20 text-center">
+                                <div class="w-24 h-24 mx-auto mb-6 rounded-3xl bg-green-500/10 flex items-center justify-center">
+                                    <i data-lucide="check-circle-2" class="w-12 h-12 text-green-500"></i>
+                                </div>
+                                <h4 class="text-xl font-bold mb-2">No Submissions Found</h4>
+                                <p class="text-slate-500 dark:text-slate-400 font-medium max-w-sm mx-auto">Great job! All submitted videos have been processed.</p>
+                            </div>`;
+                    } else {
+                        reviewsContainer.innerHTML = videos.map(video => `
+                            <div class="p-4 lg:p-6 flex flex-col lg:flex-row items-stretch lg:items-center gap-4 lg:gap-6 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                                <div class="relative group flex-shrink-0">
+                                    <video src="${video.url}" class="w-full lg:w-48 aspect-video lg:h-28 bg-black rounded-xl object-cover border border-slate-200 dark:border-slate-700" preload="metadata"></video>
+                                    <div class="absolute inset-0 bg-black/50 opacity-0 lg:group-hover:opacity-100 flex items-center justify-center rounded-xl transition-opacity">
+                                        <button onclick="previewVideo('${video.url}')" class="p-3 bg-white/20 rounded-full hover:bg-white/40 backdrop-blur-sm">
+                                            <i data-lucide="play" class="w-6 h-6 text-white"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <h4 class="font-bold text-lg mb-1 truncate capitalize text-slate-800 dark:text-white">${video.filename.replace('.mp4', '').replace(/_/g, ' ')}</h4>
+                                    <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs lg:text-sm text-slate-500 dark:text-slate-400 mt-2">
+                                        <span class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-4 h-4"></i>${formatDate(video.date)}</span>
+                                        <span class="flex items-center gap-1.5"><i data-lucide="file-video" class="w-4 h-4 text-cyan-500"></i>${video.filename}</span>
+                                        <span class="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">${video.size}</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-3 mt-2 lg:mt-0">
+                                    <form action="/admin/action" method="POST" onsubmit="LoadingBar.showGlobal()" class="flex-1">
+                                        <input type="hidden" name="key" value="${video.key}">
+                                        <input type="hidden" name="action" value="approve">
+                                        <button class="w-full px-5 py-3 bg-green-500 text-white rounded-xl font-bold text-sm lg:text-base hover:bg-green-600 shadow-lg shadow-green-500/20 transition-all active:scale-95">Approve</button>
+                                    </form>
+                                    <button onclick="handleReject('${video.key}')" class="flex-1 px-5 py-3 bg-red-500 text-white rounded-xl font-bold text-sm lg:text-base hover:bg-red-600 shadow-lg shadow-red-500/20 transition-all active:scale-95">Reject</button>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                    if (window.lucide) lucide.createIcons({ root: reviewsContainer });
+                }
+                lastPendingCount = count;
+            } catch (err) { console.error('Live update failed:', err); }
+        }
+
+        // Poll every 10 seconds and start immediately
+        setInterval(refreshPendingReviews, 10000);
+        refreshPendingReviews();
+
         // Start App based on server-side 'page' variable
         nav('{{ page }}');
 
         // Toast auto-hide
-        setTimeout(() => { const t = document.getElementById('toast'); if (t) t.style.display = 'none'; }, 5000);
+        setTimeout(() => {
+            const t = document.getElementById('toast'); if (t) t.style.display = 'none';
+            const te = document.getElementById('toast-err'); if (te) te.style.display = 'none';
+        }, 6000);
+
+        async function handleReject(key) {
+            const confirmed = await customConfirm('Reject Video?', 'This will move the video back or remove it from the pending list.', 'Reject');
+            if (confirmed) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/admin/action';
+                const k = document.createElement('input'); k.type = 'hidden'; k.name = 'key'; k.value = key;
+                const a = document.createElement('input'); a.type = 'hidden'; a.name = 'action'; a.value = 'reject';
+                form.appendChild(k); form.appendChild(a);
+                document.body.appendChild(form);
+                LoadingBar.showGlobal();
+                form.submit();
+            }
+        }
     </script>
     {% endif %}
 </body>

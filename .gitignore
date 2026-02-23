@@ -7,3 +7,6 @@ VIDEOS/
 user_audio.wav
 *.converted.wav
 .git/
+activities.json
+*.log
+.DS_Store

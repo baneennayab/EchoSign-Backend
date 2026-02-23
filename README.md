@@ -1,81 +1,107 @@
-# EchoSign - Sign Language Backend Admin Panel
+# EchoSign Backend
 
-EchoSign is a robust backend system built with FastAPI, designed to manage a sign language video library and provide AI-powered translation from speech/text to sign language videos. It integrates seamless storage with AWS S3 and utilizes advanced NLP for accurate translation.
+FastAPI backend for the EchoSign mobile app. It provides sign-language translation APIs, admin moderation tools, and S3-based video storage.
 
-## 🚀 Features
+## What This Backend Does
 
-- **Admin Dashboard**: Comprehensive interface for managing approved and pending sign language videos.
-- **S3 Integration**: Seamless video storage and retrieval using Amazon S3.
-- **AI-Powered Translation**: 
-  - Converts text to sign language video sequences.
-  - Converts speech to sign language (via Google Speech Recognition fallback).
-- **Video Management**: 
-  - Upload, edit, rename, and delete videos.
-  - Approval workflow for user-submitted videos.
-- **RESTful API**: Clean API endpoints for mobile application integration.
-- **Modern UI**: Sleek, responsive admin interface with daily stats and activity logs.
+- Translate input text into sign video sequence metadata
+- Accept user video uploads for review (`pending/` workflow)
+- Admin dashboard to approve, reject, rename, and manage signs
+- Activity tracking and health endpoints for operations
+- Cloud storage integration with AWS S3
 
-## 🛠 Tech Stack
+## Stack
 
-- **Backend**: Python, FastAPI, Uvicorn
-- **Frontend (Admin)**: HTML5, CSS3 (Modern Glassmorphism Design), Jinja2 Templates
-- **Storage**: AWS S3 (via Boto3)
-- **AI/NLP**: NLTK (Tokenization), Google Speech Recognition
-- **Media Processing**: MoviePy (Audio conversion)
-- **Deployment**: Ready for Render, Vercel, or Docker
+- Python + FastAPI
+- Uvicorn / Gunicorn
+- Jinja2 templates for admin panel
+- Boto3 for AWS S3
+- NLTK tokenization
+- SpeechRecognition fallback for audio input
 
-## 🔧 Installation
+## Project Layout
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/baneennayab/signlanguageadmin.git
-   cd signlanguageadmin
-   ```
+```text
+.
+|- voice_server.py
+|- requirements.txt
+|- Dockerfile
+|- render.yaml
+|- vercel.json
+|- templates/
+|- static/
+|- populate_database.py
+|- push_dataset_to_s3.py
+```
 
-2. **Set up a virtual environment**:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-   ```
+## Local Setup
 
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+1. Clone repo
 
-4. **Environment Variables**:
-   Create a `.env` file in the root directory and add your credentials:
-   ```env
-   AWS_ACCESS_KEY_ID=your_access_key
-   AWS_SECRET_ACCESS_KEY=your_secret_key
-   AWS_DEFAULT_REGION=your_region
-   S3_BUCKET_NAME=your_bucket_name
-   ADMIN_USER=admin
-   ADMIN_PASSWORD=admin
-   ```
+```bash
+git clone https://github.com/baneennayab/EchoSign-Backend.git
+cd EchoSign-Backend
+```
 
-5. **Run the server**:
-   ```bash
-   python voice_server.py
-   ```
-   Access the admin panel at `http://localhost:8000/login`.
+2. Create and activate venv
 
-## 📂 Project Structure
+```bash
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS/Linux
+source .venv/bin/activate
+```
 
-- `voice_server.py`: Main FastAPI application and API routes.
-- `templates/`: Admin panel HTML templates.
-- `static/`: CSS, JS, and image assets.
-- `requirements.txt`: Project dependencies.
-- `Dockerfile`: Containerization configuration.
-- `render.yaml`: Configuration for Render.com deployment.
+3. Install dependencies
 
-## 📦 API Endpoints
+```bash
+pip install -r requirements.txt
+```
 
-- `POST /translate`: Converts text or audio to sign language videos.
-- `POST /upload`: Allows mobile app to upload sign language videos for review.
-- `GET /health`: Health check endpoint.
-- `/admin/*`: Admin dashboard routes.
+4. Create `.env`
 
-## 📄 License
+```env
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_DEFAULT_REGION=eu-north-1
+S3_BUCKET_NAME=echosignuobs
+ADMIN_USER=admin
+ADMIN_PASSWORD=admin
+```
 
-This project is licensed under the MIT License.
+5. Run backend
+
+```bash
+python voice_server.py
+```
+
+Server default URL: `http://127.0.0.1:8000`
+
+## Main Endpoints
+
+- `POST /translate` -> text/audio to sign mapping
+- `POST /upload` -> upload sign videos for pending review
+- `GET /videos` -> list indexed signs
+- `GET /health` -> service health
+- `GET /login` -> admin login page
+- `GET /admin/dashboard` -> moderation dashboard
+
+## Deployment
+
+This repo includes deployment files for:
+
+- Render (`render.yaml`)
+- Docker (`Dockerfile`)
+- Vercel (`vercel.json`)
+
+## Security Notes
+
+- Never commit `.env`, keys, or private cloud credentials.
+- Do not commit runtime artifacts such as `activities.json`, `*.log`, and local test media.
+- Configure strong admin credentials before production.
+
+## License
+
+No license file is currently included.
+Add a LICENSE file before public redistribution.
